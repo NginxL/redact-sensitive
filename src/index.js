@@ -897,7 +897,7 @@ const PATTERNS = [
     // Atlassian Cloud API tokens: the literal `ATATT3` prefix
     // followed by exactly 186 characters from the specified alphabet.
     // Exact length prevents shorter placeholder strings from matching.
-    regex: /\bATATT3[A-Za-z0-9_\-=]{186}\b/g,
+    regex: /\bATATT3[A-Za-z0-9_\-=]{186}(?![A-Za-z0-9_\-=])/g,
   },
   {
     name: 'genericApiKey',

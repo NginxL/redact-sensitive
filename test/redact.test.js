@@ -3244,6 +3244,22 @@ test('atlassianApiToken honours pattern filters and labels', () => {
   );
   assert.equal(redact(token, { only: ['email'] }), token);
 });
+
+test('redacts an Atlassian token ending with a hyphen mid-sentence', () => {
+  const token = atlassianToken('A'.repeat(185) + '-');
+
+  assert.equal(
+    redact(`My token is ${token} please keep it safe`),
+    'My token is [TOKEN] please keep it safe',
+  );
+});
+
+test('does not partially redact a longer Atlassian token', () => {
+  const token = atlassianToken('A'.repeat(186) + '-');
+
+  assert.equal(redact(`${token}B`), `${token}B`);
+});
+
 // --- Issue #135: CircleCI personal API tokens ---
 // Synthetic only: a run of `A`s, an underscore and a run of `b`s, never a
 // realistic-looking credential.
