@@ -900,6 +900,16 @@ const PATTERNS = [
     regex: /\bATATT3[A-Za-z0-9_\-=]{186}(?![A-Za-z0-9_\-=])/g,
   },
   {
+    name: 'databricksApiToken',
+    label: '[REDACTED]',
+    // Databricks personal access tokens: the literal `dapi` prefix followed by
+    // exactly 32 lowercase hex characters, with an optional `-` plus a single
+    // digit on some workspaces (#144). The lowercase-hex body and the exact
+    // length keep uppercase variants and shorter strings such as `dapi-example`
+    // untouched, and the leading boundary stops an `xdapi...` run matching.
+    regex: /\bdapi[a-f0-9]{32}(?:-[0-9])?(?![0-9A-Za-z_-])/g,
+  },
+  {
     name: 'genericApiKey',
     label: '[API_KEY]',
     // The value class includes '+' and '=' because real secret values are
