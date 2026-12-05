@@ -3451,3 +3451,44 @@ test('pulumiAccessToken honours pattern filters and labels', () => {
   assert.equal(redact(token, { labels: { pulumiAccessToken: '[PULUMI]' } }), '[PULUMI]');
   assert.equal(redact(token, { only: ['email'] }), token);
 });
+
+// --- Issue #144: Databricks personal access tokens (dapi...) ---
+// Body and optional suffix are built at runtime so no token-shaped literal is
+// committed, and GitHub secret scanning stays quiet.
+const databricksToken = (body = 'a'.repeat(32), suffix = '') => `dapi${body}${suffix}`;
+test('redacts a Databricks personal access token', () => {
+  const token = databricksToken();
+  assert.equal(redact(token), '[REDACTED]');
+  assert.equal(redact(`Use ${token} to query.`), 'Use [REDACTED] to query.');
+  assert.equal(redact(`DATABRICKS_TOKEN=${token}`), 'DATABRICKS_TOKEN=[REDACTED]');
+  assert.equal(redact(`{"token":"${token}"}`), '{"token":"[REDACTED]"}');
+  const found = findSensitive(`key ${token}`);
+  assert.ok(found.some((f) => f.type === 'databricksApiToken' && f.value === token));
+});
+test('a Databricks token with the optional -digit suffix is redacted whole', () => {
+  const token = databricksToken('b'.repeat(32), '-2');
+  assert.equal(redact(token), '[REDACTED]');
+  assert.ok(findSensitive(token).some((f) => f.type === 'databricksApiToken'));
+});
+test('Databricks near misses stay untouched', () => {
+  for (const text of [
+    'dapi',
+    'dapi-example',
+    databricksToken('a'.repeat(31)),
+    databricksToken('a'.repeat(33)),
+    `dapi${'A'.repeat(32)}`,
+    `DAPI${'a'.repeat(32)}`,
+    `xdapi${'a'.repeat(32)}`,
+    databricksToken('a'.repeat(32), '-10'),
+  ]) {
+    assert.equal(redact(text), text);
+    assert.deepEqual(findSensitive(text, { only: ['databricksApiToken'] }), []);
+  }
+});
+test('databricksApiToken honours pattern filters and labels', () => {
+  const token = databricksToken();
+  assert.equal(redact(token, { except: ['databricksApiToken'] }), token);
+  assert.equal(redact(token, { only: ['databricksApiToken'] }), '[REDACTED]');
+  assert.equal(redact(token, { labels: { databricksApiToken: '[DATABRICKS]' } }), '[DATABRICKS]');
+  assert.equal(redact(token, { keepLabels: false, replacement: '***' }), '***');
+});
