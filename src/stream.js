@@ -92,7 +92,7 @@ function matchExtents(text, scan) {
     let match;
     while ((match = regex.exec(text)) !== null) {
       if (match[0].length === 0) regex.lastIndex++;
-      if (!validate || validate(match[0])) extents.push([match.index, match.index + match[0].length]);
+      if (!validate || validate(match[0], match.index, text)) extents.push([match.index, match.index + match[0].length]);
     }
   }
   return extents;

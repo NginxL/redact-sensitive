@@ -3451,3 +3451,51 @@ test('pulumiAccessToken honours pattern filters and labels', () => {
   assert.equal(redact(token, { labels: { pulumiAccessToken: '[PULUMI]' } }), '[PULUMI]');
   assert.equal(redact(token, { only: ['email'] }), token);
 });
+
+// --- Issue #145: PagerDuty REST API tokens (20 chars, keyword-gated) ---
+
+// Built at runtime from a repeated placeholder; never a realistic secret.
+const pagerDutyToken = () => 'a1_-'.repeat(5);
+const PAGERDUTY_ONLY = { only: ['pagerdutyApiToken'] };
+
+test('pagerdutyToken fixture has 20 characters', () => {
+  assert.equal(pagerDutyToken().length, 20);
+});
+
+test('redacts PagerDuty tokens only on a matching keyword line', () => {
+  const token = pagerDutyToken();
+  assert.equal(redact(`pagerduty token ${token}`, PAGERDUTY_ONLY), 'pagerduty token [API_KEY]');
+  assert.equal(redact(`PD_API_KEY=${token}`, PAGERDUTY_ONLY), 'PD_API_KEY=[API_KEY]');
+  assert.equal(redact(`pd api key: ${token}`, PAGERDUTY_ONLY), 'pd api key: [API_KEY]');
+  assert.equal(redact(`first pagerduty ${token} second ${pagerDutyToken()}`, PAGERDUTY_ONLY),
+    'first pagerduty [API_KEY] second [API_KEY]');
+});
+
+test('PagerDuty gating leaves unrelated and off-line 20-character strings alone', () => {
+  const token = pagerDutyToken();
+  for (const text of [
+    token,
+    `build identifier ${token}`,
+    `PagerDuty appears on the previous line\n${token}`,
+    `pagerduty ${token}x`,
+    `pagerduty x${token}`,
+  ]) {
+    assert.equal(redact(text, PAGERDUTY_ONLY), text, text);
+    assert.deepEqual(findSensitive(text, PAGERDUTY_ONLY), [], text);
+  }
+});
+
+test('findSensitive reports gated PagerDuty tokens with exact spans', () => {
+  const token = pagerDutyToken();
+  assert.deepEqual(findSensitive(`PD_API_KEY=${token}`, PAGERDUTY_ONLY), [
+    { type: 'pagerdutyApiToken', value: token, index: 11 },
+  ]);
+});
+
+test('pagerdutyApiToken honours filters and custom labels', () => {
+  const token = pagerDutyToken();
+  const text = `pagerduty ${token}`;
+  assert.equal(redact(text, { except: ['pagerdutyApiToken'] }), text);
+  assert.equal(redact(text, { labels: { pagerdutyApiToken: '[PAGERDUTY]' } }), 'pagerduty [PAGERDUTY]');
+  assert.equal(redact(text, { only: ['email'] }), text);
+});

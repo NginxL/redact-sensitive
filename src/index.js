@@ -900,6 +900,22 @@ const PATTERNS = [
     regex: /\bATATT3[A-Za-z0-9_\-=]{186}(?![A-Za-z0-9_\-=])/g,
   },
   {
+    name: 'pagerdutyApiToken',
+    label: '[API_KEY]',
+    // PagerDuty REST API keys are exactly 20 characters from this alphabet.
+    // The shape is generic, so only redact it on a line that names PagerDuty
+    // or a PD API key variable. The lookarounds prevent partial matches in
+    // longer identifiers, including tokens ending in `_` or `-`.
+    regex: /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{20}(?![A-Za-z0-9_-])/g,
+    validate: (_match, offset, input) => {
+      const lineStart = input.lastIndexOf('\n', offset - 1) + 1;
+      const newline = input.indexOf('\n', offset);
+      const lineEnd = newline === -1 ? input.length : newline;
+      const line = input.slice(lineStart, lineEnd);
+      return /pagerduty|pd[\s_-]*api[\s_-]*key/i.test(line);
+    },
+  },
+  {
     name: 'genericApiKey',
     label: '[API_KEY]',
     // The value class includes '+' and '=' because real secret values are
@@ -967,7 +983,13 @@ function redact(input, options = {}) {
         return keep + effectiveLabel;
       });
     } else if (pattern.validate) {
-      out = out.replace(pattern.regex, (match) => (pattern.validate(match) ? label : match));
+      out = out.replace(pattern.regex, (match, ...args) => {
+        // Replacement callbacks end with (offset, wholeString), even when
+        // the pattern has capture groups.
+        const input = args[args.length - 1];
+        const offset = args[args.length - 2];
+        return pattern.validate(match, offset, input) ? label : match;
+      });
     } else {
       out = out.replace(pattern.regex, label);
     }
@@ -1137,7 +1159,7 @@ function patternFindings(input, pattern, type) {
   let match;
   while ((match = regex.exec(input)) !== null) {
     if (match[0].length === 0) regex.lastIndex++;
-    if (pattern.validate && !pattern.validate(match[0])) continue;
+    if (pattern.validate && !pattern.validate(match[0], match.index, input)) continue;
     for (const [start, end] of secretSpans(pattern, match)) {
       // An empty span has nothing to leak, so it is not reported.
       if (end <= start) continue;
