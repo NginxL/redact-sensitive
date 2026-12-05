@@ -22,6 +22,7 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   ([#90](https://github.com/sharkohark1234/redact-sensitive/issues/90)).
 - Added a `squareAccessToken` pattern for Square personal access tokens (`sq0atp-` + 22 characters).
   ([#94](https://github.com/sharkohark1234/redact-sensitive/issues/94)).
+- Added an `atlassianApiToken` pattern for Atlassian Cloud API tokens (`ATATT3` + 186 characters). ([#142](https://github.com/sharkohark1234/redact-sensitive/issues/142)).
 - Fixed the `vercelApiToken` pattern from #129: it used an inline `(?i:...)` modifier that only Node 24+ parses, so the package failed to load (and CI failed) on Node 16/20/22. The key name is now spelled out with character classes, which work on every supported Node version.
 - Fixed `vercelApiToken` so legacy 24-character Vercel tokens are redacted after a Vercel key name in any capitalisation (`Vercel_Token`, `Vercel_Api_Token`, …), not just all-upper or all-lower. The `vc[piark]_` prefixed tokens stay case-sensitive.
   ([#129](https://github.com/sharkohark1234/redact-sensitive/issues/129)).
