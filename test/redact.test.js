@@ -3197,6 +3197,53 @@ test('squareAccessToken honours pattern filters and labels', () => {
   assert.equal(redact(token, { only: ['email'] }), token);
 });
 
+// --- Atlassian Cloud API tokens ---
+const atlassianToken = (body = 'A'.repeat(186)) => `ATATT3${body}`;
+
+test('atlassianToken fixture has a 186-character body', () => {
+  assert.equal(atlassianToken().length, 192);
+});
+
+test('redacts an Atlassian Cloud API token', () => {
+  const token = atlassianToken();
+
+  assert.equal(redact(token), '[TOKEN]');
+  assert.equal(redact(`token ${token} end`), 'token [TOKEN] end');
+
+  assert.deepEqual(
+    findSensitive(`key ${token}`, { only: ['atlassianApiToken'] }),
+    [{ type: 'atlassianApiToken', value: token, index: 4 }],
+  );
+});
+
+test('Atlassian near misses and ordinary text stay untouched', () => {
+  for (const text of [
+    'paste your Atlassian API token here',
+    'ATATT3',
+    'ATATT3abc123',
+    atlassianToken('A'.repeat(185)),
+    atlassianToken('A'.repeat(187)),
+    `atatt3${'A'.repeat(186)}`,
+    `x${atlassianToken()}`,
+    `_${atlassianToken()}`,
+    
+  ]) {
+    assert.equal(redact(text, { only: ['atlassianApiToken'] }), text);
+    assert.deepEqual(findSensitive(text, { only: ['atlassianApiToken'] }), []);
+  }
+});
+
+test('atlassianApiToken honours pattern filters and labels', () => {
+  const token = atlassianToken();
+
+  assert.equal(redact(token, { except: ['atlassianApiToken'] }), token);
+  assert.equal(redact(token, { only: ['atlassianApiToken'] }), '[TOKEN]');
+  assert.equal(
+    redact(token, { labels: { atlassianApiToken: '[ATLASSIAN]' } }),
+    '[ATLASSIAN]',
+  );
+  assert.equal(redact(token, { only: ['email'] }), token);
+});
 // --- Issue #135: CircleCI personal API tokens ---
 // Synthetic only: a run of `A`s, an underscore and a run of `b`s, never a
 // realistic-looking credential.

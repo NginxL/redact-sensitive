@@ -851,7 +851,8 @@ const PATTERNS = [
     // address is replaced whole. The look-arounds keep it from starting or
     // ending inside a word, so `std::vector` and `Foo::Bar` are not candidates.
     regex: /(?<![\w:.])(?:[0-9A-Fa-f]{0,4}:){2,8}(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9A-Fa-f]{1,4})?(?![\w:]|\.\d)/g,
-    validate: ipv6Valid,  },
+    validate: ipv6Valid,
+  },
   {
     name: 'ipv4',
     label: '[IP]',
@@ -891,6 +892,14 @@ const PATTERNS = [
     regex: /\bpul-[0-9a-f]{40}\b/g,
   },
   {
+    name: 'atlassianApiToken',
+    label: '[TOKEN]',
+    // Atlassian Cloud API tokens: the literal `ATATT3` prefix
+    // followed by exactly 186 characters from the specified alphabet.
+    // Exact length prevents shorter placeholder strings from matching.
+    regex: /\bATATT3[A-Za-z0-9_\-=]{186}\b/g,
+  },
+  {
     name: 'genericApiKey',
     label: '[API_KEY]',
     // The value class includes '+' and '=' because real secret values are
@@ -904,6 +913,7 @@ const PATTERNS = [
       match.replace(/([:=]\s*['"]?)[A-Za-z0-9_\-./+=]{8,}(['"]?)/, `$1${label || '[API_KEY]'}$2`),
     spanGroup: 1,
   },
+
 ];
 
 function validateOptions(options) {
